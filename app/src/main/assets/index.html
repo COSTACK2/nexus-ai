@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0a0a0f">
+<title>NEXUS Harness — DeepSeek V4.1 Flash</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:radial-gradient(1000px 600px at 70% -10%,#2a1450 0%,#0b0614 55%);color:#e6e6f0;font:16px/1.75 system-ui,sans-serif;display:flex;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:#1c1c28;border:1px solid #2c2c40;border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{background:#262636}
+#side{width:260px;flex:none;background:rgba(18,10,32,.94);backdrop-filter:blur(8px);border-right:1px solid #23232f;padding:14px;display:flex;flex-direction:column;gap:8px;
+ padding-top:calc(14px + env(safe-area-inset-top))}
+#side h1{font-size:17px;margin:0 0 6px}#side h1 span{font-size:10px;border:1px solid #3a3a52;border-radius:4px;padding:1px 5px;color:#9a9ab5;vertical-align:middle}
+.nav{color:#b9b9cc;font-size:14px;padding:5px 6px;border-radius:8px;cursor:pointer}.nav:hover{background:#1a1a26}
+.muted{color:#8a8aa3;font-size:13px}
+#sessions{overflow:auto;flex:1;display:flex;flex-direction:column;gap:2px}
+.sess{padding:8px;border-radius:8px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess:hover{background:#1a1a26}.sess.on{background:#22222f;border-left:3px solid #8e5cf7}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;padding-top:env(safe-area-inset-top)}
+#top{display:flex;align-items:center;gap:10px;padding:10px 14px}
+#msgs{flex:1;overflow:auto;padding:10px 16px;max-width:860px;width:100%;margin:0 auto}
+.msg{white-space:pre-wrap;word-break:break-word;margin:18px 0;line-height:1.75}
+.msg.user{background:linear-gradient(135deg,#3d1e6e,#241239);border:1px solid #5e35b1;border-radius:14px;padding:10px 14px;margin-left:auto;max-width:85%;width:fit-content}
+details{color:#8a8aa3;font-size:13px;margin:6px 0}
+pre{background:#14141f;border:1px solid #2c2c40;border-radius:10px;padding:12px;overflow:auto;white-space:pre}
+#hero{text-align:center;margin-top:18vh}
+#hero h2{font-size:34px;margin:0;background:linear-gradient(90deg,#f0eaff,#b388ff);-webkit-background-clip:text;background-clip:text;color:transparent}#hero h2 span{font-size:11px;background:#2a3550;color:#9db8ff;border-radius:6px;padding:2px 7px;vertical-align:middle}
+#composer{max-width:860px;width:100%;margin:0 auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+#box{background:rgba(23,23,31,.95);border:1px solid #5e35b1;border-radius:20px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#input{width:100%;background:transparent;border:none;outline:none;resize:none;max-height:160px;font-size:16px}
+#row{display:flex;align-items:center;gap:8px;margin-top:6px}
+#row select{background:transparent;border:none;color:#b9b9cc;font-size:13px;max-width:46vw}
+#send{margin-left:auto;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8e5cf7,#6a2fd6);box-shadow:0 4px 16px rgba(124,58,237,.55);border:none;font-size:17px;flex:none}
+#menuBtn{display:none}
+@media(max-width:760px){#side{position:fixed;inset:0 auto 0 0;z-index:8;transform:translateX(-100%);transition:.2s}
+ #side.open{transform:none;box-shadow:0 0 60px #000}#menuBtn{display:block}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <h1>⬢ NEXUS <span>HARNESS</span></h1>
+  <button id="newBtn" style="width:100%">＋ Nova sessão</button>
+  <div class="nav">✦ Plugins</div><div class="nav">◷ Automações</div><div class="nav">⊞ Mais</div>
+  <div class="muted" style="margin-top:10px">Workspaces</div>
+  <div class="nav">▣ harness-work</div>
+  <div id="sessions"></div>
+  <label class="muted">⬢ Sua chave OrcaRouter
+    <input id="keyInput" type="password" placeholder="cole sk-orca-... aqui" autocomplete="off"
+      style="width:100%;background:#0d0d12;border:1px solid #2c2c40;border-radius:10px;padding:10px;margin-top:4px">
+  </label>
+  <div class="muted" id="keyStatus"></div>
+  <label class="muted">⬢ Chave Unlid (sem censura)
+    <input id="unlidInput" type="password" placeholder="cole a chave Unlid aqui" autocomplete="off"
+      style="width:100%;background:#0d0d12;border:1px solid #5e35b1;border-radius:10px;padding:10px;margin-top:4px">
+  </label>
+  <div class="muted" id="unlidStatus"></div>
+  <div class="muted">Conta grátis em unlid.ai · 15/dia sem cartão</div>
+  <div class="muted">DeepSeek grátis · 50/dia</div>
+</aside>
+<div id="main">
+  <div id="top">
+    <button id="menuBtn">☰</button>
+    <span class="muted" id="crumb">harness-work · Standard mode</span>
+    <span style="flex:1"></span>
+    <button id="installBtn" hidden>Instalar app</button>
+  </div>
+  <div id="msgs">
+    <div id="hero"><h2>⬢ Into the Unknown <span>Preview</span></h2>
+    <p class="muted">Descreva o que quer construir, /comandos, @arquivos ou sessões</p></div>
+  </div>
+  <div id="composer"><div id="box">
+    <textarea id="input" rows="2" placeholder="Perguntar ao DeepSeek V4.1 Flash (Enter = nova linha)"
+      inputmode="text" autocapitalize="sentences" autocomplete="off"></textarea>
+    <div id="row">
+      <button id="attachBtn" title="anexar imagem">＋</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <span class="muted">Workspace Write</span>
+      <label class="muted"><input type="checkbox" id="raw"> Modo Cru</label>
+      <select id="model" aria-label="modelo">
+        <option value="deepseek/deepseek-v4.1-flash-1214-free">DeepSeek V4.1 Flash (grátis)</option>
+        <option value="z-ai/glm-5.3-flash-free">GLM-5.3 Flash (grátis)</option>
+        <option value="unlid:deepseek-v4.1-flash-abliterated:free">DeepSeek SEM CENSURA (grátis 15/dia)</option>
+      </select>
+      <button id="send" aria-label="enviar">↑</button>
+    </div>
+  </div><div class="muted" id="status" style="text-align:center;margin-top:6px"></div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const API="https://api.orcarouter.ai/v1";
+// chave cifrada AES-GCM, CryptoKey não exportável em IndexedDB
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("nexus-harness",1);
+ r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kv(op,k,v){const db=await idb();return new Promise((res,rej)=>{
+ const tx=db.transaction("kv",op==="get"?"readonly":"readwrite");const st=tx.objectStore("kv");
+ const rq=op==="get"?st.get(k):st.put(v,k);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)})}
+async function saveKey(key,name="key"){let ck=await kv("get","ck");
+ if(!ck){ck=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await kv("put","ck",ck)}
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},ck,new TextEncoder().encode(key));
+ await kv("put",name,{iv,ct})}
+async function loadKey(name="key"){const ck=await kv("get","ck"),rec=await kv("get",name);if(!ck||!rec)return null;
+ try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:rec.iv},ck,rec.ct))}catch{return null}}
+
+let sessions=JSON.parse(localStorage.getItem("nexus_sessions")||"[]");
+let cur=sessions[0]?.id||null, image=null, busy=false;
+const save=()=>localStorage.setItem("nexus_sessions",JSON.stringify(sessions));
+const curS=()=>sessions.find(s=>s.id===cur);
+function newSession(){const s={id:Date.now()+"",title:"Nova sessão",msgs:[]};sessions.unshift(s);cur=s.id;save();render()}
+function render(){
+ $("sessions").innerHTML=sessions.map(s=>`<div class="sess ${s.id===cur?"on":""}" data-id="${s.id}">${s.title}</div>`).join("");
+ document.querySelectorAll(".sess").forEach(e=>e.onclick=()=>{cur=e.dataset.id;save();render();$("side").classList.remove("open")});
+ const s=curS(),box=$("msgs");
+ if(!s||!s.msgs.length){box.innerHTML=`<div id="hero"><h2>⬢ Into the Unknown <span>Preview</span></h2>
+   <p class="muted">Descreva o que quer construir, /comandos, @arquivos ou sessões</p></div>`;return}
+ box.innerHTML=s.msgs.map(m=>m.role==="user"
+   ?`<div class="msg user">${esc(m.content)}</div>`
+   :`${m.reasoning?`<details><summary>reasoning</summary><div class="msg">${esc(m.reasoning)}</div></details>`:""}<div class="msg">${fmt(m.content)}</div>`).join("");
+ box.scrollTop=box.scrollHeight}
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=t=>esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>`<pre>${c}</pre>`);
+
+async function send(){
+ const text=$("input").value.trim();if(!text||busy)return;
+ const sel=$("model").value, isUnlid=sel.startsWith("unlid:");
+ const key=await loadKey(isUnlid?"unlid":"key");
+ if(!key){$("status").textContent=isUnlid?"cole sua chave Unlid no menu \u2630 primeiro":"cole sua chave no menu \u2630 primeiro";$("side").classList.add("open");return}
+ if(!curS())newSession();
+ const s=curS();s.msgs.push({role:"user",content:text});
+ if(s.title==="Nova sessão")s.title=text.slice(0,42);
+ $("input").value="";save();render();busy=true;$("status").textContent="DeepSeek pensando…";
+ const msgs=s.msgs.map(m=>({role:m.role,content:m.content}));
+ if(image&&msgs.length){const last=msgs[msgs.length-1];
+   last.content=[{type:"text",text:last.content},{type:"image_url",image_url:{url:image}}];image=null}
+ const body={model:isUnlid?sel.slice(6):sel,messages:msgs,stream:true,stream_options:{include_usage:true}};
+ if(isUnlid)body.max_tokens=1024;
+ if($("raw").checked)Object.assign(body,{temperature:0.7,top_p:0.95});
+ const asst={role:"assistant",content:"",reasoning:""};s.msgs.push(asst);
+ try{
+  const r=await fetch((isUnlid?"https://api.unlid.ai/v1":API)+"/chat/completions",{method:"POST",
+   headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.text();throw new Error(r.status+" "+e.slice(0,300))}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",usage=null;
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+   const lines=buf.split("\n");buf=lines.pop();
+   for(const line of lines){if(!line.startsWith("data:"))continue;const d=line.slice(5).trim();
+    if(d==="[DONE]")continue;try{const j=JSON.parse(d);const delta=j.choices?.[0]?.delta||{};
+     if(delta.reasoning_content||delta.reasoning)asst.reasoning+=delta.reasoning_content||delta.reasoning;
+     if(delta.content)asst.content+=delta.content;
+     if(j.usage)usage=j.usage;render()}catch{}}}
+  $("status").textContent=usage?`${usage.prompt_tokens} tokens entrada · ${usage.completion_tokens} saída · custo US$ 0`:"pronto";
+ }catch(e){asst.content="Erro: "+e.message;$("status").textContent=""}
+ save();render();busy=false}
+$("send").onclick=send;
+$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}});
+$("input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,200)+"px"});
+$("newBtn").onclick=()=>{newSession();$("side").classList.remove("open")};
+$("menuBtn").onclick=()=>$("side").classList.toggle("open");
+$("attachBtn").onclick=()=>$("file").click();
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{image=r.result;$("status").textContent="imagem anexada"};r.readAsDataURL(f)};
+$("keyInput").addEventListener("input",async e=>{const k=e.target.value.trim();
+ if(k.startsWith("sk-")&&k.length>20){await saveKey(k);$("keyStatus").textContent="\u2713 chave salva \u2014 pode conversar"}
+ else $("keyStatus").textContent=k?"chave incompleta\u2026":""});
+$("unlidInput").addEventListener("input",async e=>{const k=e.target.value.trim();
+ if(k.length>15){await saveKey(k,"unlid");$("unlidStatus").textContent="\u2713 chave Unlid salva \u2014 escolha SEM CENSURA no seletor"}
+ else $("unlidStatus").textContent=k?"chave incompleta\u2026":""});
+let deferred;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("installBtn").hidden=false});
+$("installBtn").onclick=async()=>{deferred?.prompt()};
+if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));
+if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));
+(async()=>{if(!sessions.length)newSession();render();
+ if(await loadKey())$("keyStatus").textContent="\u2713 chave salva \u2014 pode conversar";
+ if(await loadKey("unlid"))$("unlidStatus").textContent="\u2713 chave Unlid salva"})();
+</script>
+</body>
+</html>
