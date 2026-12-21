@@ -81,6 +81,7 @@ pre{background:#14141f;border:1px solid #2c2c40;border-radius:10px;padding:12px;
       <input type="file" id="file" accept="image/*" hidden>
       <span class="muted">Workspace Write</span>
       <label class="muted"><input type="checkbox" id="raw"> Modo Cru</label>
+      <label class="muted"><input type="checkbox" id="agent"> ⬢ Agente (ferramentas)</label>
       <select id="model" aria-label="modelo">
         <option value="deepseek/deepseek-v4.1-flash-1214-free">DeepSeek V4.1 Flash (grátis)</option>
         <option value="z-ai/glm-5.3-flash-free">GLM-5.3 Flash (grátis)</option>
@@ -126,6 +127,59 @@ function render(){
 const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=t=>esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>`<pre>${c}</pre>`);
 
+const TOOLS=[
+ {type:"function",function:{name:"buscar_url",description:"Busca uma pagina web e retorna o texto. Use para entrar em site e procurar falhas.",parameters:{type:"object",properties:{url:{type:"string"}},required:["url"]}}},
+ {type:"function",function:{name:"github_arquivos",description:"Lista arquivos de repositorio publico do GitHub. repo no formato dono/nome.",parameters:{type:"object",properties:{repo:{type:"string"}},required:["repo"]}}},
+ {type:"function",function:{name:"github_ler",description:"Le um arquivo de repositorio publico do GitHub.",parameters:{type:"object",properties:{repo:{type:"string"},path:{type:"string"}},required:["repo","path"]}}},
+ {type:"function",function:{name:"rodar_js",description:"Executa JavaScript isolado e retorna console.log e resultado.",parameters:{type:"object",properties:{codigo:{type:"string"}},required:["codigo"]}}}];
+async function runTool(name,a){
+ try{
+  if(name==="buscar_url"){let t;
+   try{const r=await fetch(a.url);t="HTTP "+r.status+"\n"+await r.text()}
+   catch{const r=await fetch("https://r.jina.ai/"+a.url);t=await r.text()}
+   return t.slice(0,6000)}
+  if(name==="github_arquivos"){const r=await fetch(`https://api.github.com/repos/${a.repo}/git/trees/HEAD?recursive=1`);
+   const j=await r.json();if(!j.tree)return JSON.stringify(j).slice(0,500);
+   return j.tree.filter(x=>x.type==="blob").map(x=>x.path).slice(0,200).join("\n")}
+  if(name==="github_ler"){const r=await fetch(`https://raw.githubusercontent.com/${a.repo}/HEAD/${a.path}`);
+   return ("HTTP "+r.status+"\n"+await r.text()).slice(0,6000)}
+  if(name==="rodar_js"){return await new Promise(res=>{
+   const code=`let out=[];console.log=(...x)=>out.push(x.join(" "));
+    try{const r=eval(${JSON.stringify("CODE")});postMessage(out.join("\\n")+(r!==undefined?"\\n=> "+r:""))}
+    catch(e){postMessage(out.join("\\n")+"\\nErro: "+e.message)}`.replace('"CODE"',JSON.stringify(a.codigo));
+   const w=new Worker(URL.createObjectURL(new Blob([code],{type:"text/javascript"})));
+   const to=setTimeout(()=>{w.terminate();res("timeout 5s")},5000);
+   w.onmessage=e=>{clearTimeout(to);w.terminate();res(String(e.data).slice(0,4000))};
+   w.onerror=e=>{clearTimeout(to);res("Erro: "+e.message)}})}
+  return "ferramenta desconhecida";
+ }catch(e){return "Erro na ferramenta: "+e.message}}
+async function agentLoop(s,msgs,key,isUnlid,sel,asst){
+ const base=isUnlid?"https://api.unlid.ai/v1":API;
+ const model=isUnlid?sel.slice(6):sel;
+ const convo=[{role:"system",content:"Voce e um agente com ferramentas. Use buscar_url, github_arquivos, github_ler e rodar_js para executar a tarefa de verdade, passo a passo. So analise sites/repos que o usuario indicar como dele ou publicos. No fim, responda em portugues com o que encontrou e fez."},...msgs];
+ let log="";
+ for(let step=1;step<=8;step++){
+  $("status").textContent=`agente passo ${step}/8…`;
+  const body={model,messages:convo,tools:TOOLS,stream:false};
+  if(isUnlid)body.max_tokens=1024;
+  const r=await fetch(base+"/chat/completions",{method:"POST",
+   headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,300));
+  const j=await r.json();const m=j.choices?.[0]?.message||{};
+  if(m.reasoning_content||m.reasoning)asst.reasoning+=m.reasoning_content||m.reasoning;
+  if(!m.tool_calls?.length){asst.content=(log?log+"\n":"")+(m.content||"");return}
+  convo.push(m);
+  for(const tc of m.tool_calls){
+   let args={};try{args=JSON.parse(tc.function.arguments||"{}")}catch{}
+   log+=`⬢ ${tc.function.name}(${JSON.stringify(args).slice(0,120)})\n`;
+   asst.content=log;render();
+   const out=await runTool(tc.function.name,args);
+   convo.push({role:"tool",tool_call_id:tc.id,content:out});
+  }
+ }
+ asst.content=log+"\n(limite de 8 passos atingido)";
+}
+
 async function send(){
  const text=$("input").value.trim();if(!text||busy)return;
  const sel=$("model").value, isUnlid=sel.startsWith("unlid:");
@@ -143,6 +197,8 @@ async function send(){
  if($("raw").checked)Object.assign(body,{temperature:0.7,top_p:0.95});
  const asst={role:"assistant",content:"",reasoning:""};s.msgs.push(asst);
  try{
+  if($("agent").checked){await agentLoop(s,msgs,key,isUnlid,sel,asst);$("status").textContent="agente terminou";
+   save();render();busy=false;return}
   const r=await fetch((isUnlid?"https://api.unlid.ai/v1":API)+"/chat/completions",{method:"POST",
    headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok){const e=await r.text();throw new Error(r.status+" "+e.slice(0,300))}
