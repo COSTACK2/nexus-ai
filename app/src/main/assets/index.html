@@ -34,10 +34,16 @@ pre{background:#14141f;border:1px solid #2c2c40;border-radius:10px;padding:12px;
 #box{background:rgba(23,23,31,.95);border:1px solid #5e35b1;border-radius:20px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #input{width:100%;background:transparent;border:none;outline:none;resize:none;max-height:160px;font-size:16px}
 #row{display:flex;align-items:center;gap:8px;margin-top:6px}
-#row select{background:transparent;border:none;color:#b9b9cc;font-size:13px;max-width:46vw}
+#row select{background:#1a1029;border:1px solid #3a2560;border-radius:999px;color:#cdbcf5;font-size:12px;
+ padding:7px 8px;flex:1;min-width:0;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:4px;border:1px solid #3a2560;border-radius:999px;
+ padding:7px 10px;font-size:12px;color:#9a8ac2;cursor:pointer;white-space:nowrap;flex:none}
+.pill input{display:none}
+.pill:has(input:checked){background:#3d1e6e;color:#e9e2ff;border-color:#8e5cf7}
+#attachBtn{width:36px;height:36px;border-radius:50%;padding:0;flex:none}
 #send{margin-left:auto;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8e5cf7,#6a2fd6);box-shadow:0 4px 16px rgba(124,58,237,.55);border:none;font-size:17px;flex:none}
 #menuBtn{display:none}
-@media(max-width:760px){#side{position:fixed;inset:0 auto 0 0;z-index:8;transform:translateX(-100%);transition:.2s}
+@media(max-width:760px){#side{position:fixed;inset:0 auto 0 0;width:min(84vw,300px);z-index:8;transform:translateX(-100%);transition:.2s}
  #side.open{transform:none;box-shadow:0 0 60px #000}#menuBtn{display:block}}
 </style>
 </head>
@@ -45,9 +51,6 @@ pre{background:#14141f;border:1px solid #2c2c40;border-radius:10px;padding:12px;
 <aside id="side">
   <h1>⬢ NEXUS <span>HARNESS</span></h1>
   <button id="newBtn" style="width:100%">＋ Nova sessão</button>
-  <div class="nav">✦ Plugins</div><div class="nav">◷ Automações</div><div class="nav">⊞ Mais</div>
-  <div class="muted" style="margin-top:10px">Workspaces</div>
-  <div class="nav">▣ harness-work</div>
   <div id="sessions"></div>
   <label class="muted">⬢ Sua chave OrcaRouter
     <input id="keyInput" type="password" placeholder="cole sk-orca-... aqui" autocomplete="off"
@@ -65,7 +68,7 @@ pre{background:#14141f;border:1px solid #2c2c40;border-radius:10px;padding:12px;
 <div id="main">
   <div id="top">
     <button id="menuBtn">☰</button>
-    <span class="muted" id="crumb">harness-work · Standard mode</span>
+    <span class="muted" id="crumb">⬢ NEXUS</span>
     <span style="flex:1"></span>
     <button id="installBtn" hidden>Instalar app</button>
   </div>
@@ -79,13 +82,12 @@ pre{background:#14141f;border:1px solid #2c2c40;border-radius:10px;padding:12px;
     <div id="row">
       <button id="attachBtn" title="anexar imagem">＋</button>
       <input type="file" id="file" accept="image/*" hidden>
-      <span class="muted">Workspace Write</span>
-      <label class="muted"><input type="checkbox" id="raw"> Modo Cru</label>
-      <label class="muted"><input type="checkbox" id="agent"> ⬢ Agente (ferramentas)</label>
+      <label class="pill"><input type="checkbox" id="raw">Cru</label>
+      <label class="pill"><input type="checkbox" id="agent">⬢ Agente</label>
       <select id="model" aria-label="modelo">
-        <option value="deepseek/deepseek-v4.1-flash-1214-free">DeepSeek V4.1 Flash (grátis)</option>
+        <option value="deepseek/deepseek-v4.1-flash-1214-free">DeepSeek Flash · grátis</option>
         <option value="z-ai/glm-5.3-flash-free">GLM-5.3 Flash (grátis)</option>
-        <option value="unlid:deepseek-v4.1-flash-abliterated:free">DeepSeek SEM CENSURA (grátis 15/dia)</option>
+        <option value="unlid:deepseek-v4.1-flash-abliterated:free">SEM CENSURA · 15/dia</option>
       </select>
       <button id="send" aria-label="enviar">↑</button>
     </div>
@@ -217,7 +219,9 @@ async function send(){
      if(delta.content)asst.content+=delta.content;
      if(j.usage)usage=j.usage;render()}catch{}}}
   $("status").textContent=usage?`${usage.prompt_tokens} tokens entrada · ${usage.completion_tokens} saída · custo US$ 0`:"pronto";
- }catch(e){asst.content="Erro: "+e.message;$("status").textContent=""}
+ }catch(e){asst.content=e.message.includes("429")
+   ?"Limite grátis atingido (2 por minuto / 15 por dia no sem censura). Espera 1 minuto e tenta de novo, ou troca para o DeepSeek Flash grátis."
+   :"Erro: "+e.message.slice(0,200);$("status").textContent=""}
  save();render();busy=false}
 $("send").onclick=send;
 $("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}});
